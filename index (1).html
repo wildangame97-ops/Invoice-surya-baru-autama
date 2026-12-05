@@ -27,7 +27,6 @@
     color: var(--text);
   }
 
-  /* Control Panel (Hidden when printing) */
   .editor-panel {
     max-width: 820px;
     margin: 16px auto;
@@ -163,7 +162,6 @@
     width: 100%;
   }
 
-  /* Signature Pad */
   .sig-box {
     border: 1px dashed #94a3b8;
     border-radius: 8px;
@@ -199,7 +197,6 @@
     font-size: 14px;
   }
 
-  /* Printable Invoice Preview */
   .preview-wrapper {
     max-width: 820px;
     margin: 16px auto 40px;
@@ -403,7 +400,6 @@
     min-width: 165px;
   }
 
-  /* Responsive mobile adjustments */
   @media (max-width: 600px) {
     .invoice-paper {
       padding: 18px 14px;
@@ -427,7 +423,6 @@
     }
   }
 
-  /* Print Styles */
   @media print {
     body {
       background: #fff;
@@ -529,7 +524,6 @@
   </div>
 </div>
 
-<!-- PREVIEW DOKUMEN -->
 <div class="preview-wrapper">
   <div class="invoice-paper" id="invoicePaper">
     <div class="inv-header">
@@ -625,7 +619,7 @@
       card.className = 'item-card';
       card.innerHTML = `
         <div class="item-row-top">
-          <input type="text" placeholder="Nama / Deskripsi Barang" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateItem(${idx}, 'name', this.value)">
+          <input type="text" placeholder="Nama / Deskripsi Barang" value="${item.name.replace(/"/g, '"')}" oninput="updateItem(${idx}, 'name', this.value)">
         </div>
         <div class="item-row-bottom">
           <input type="number" placeholder="Qty" value="${item.qty}" min="1" oninput="updateItem(${idx}, 'qty', this.value)">
@@ -687,126 +681,4 @@
 
     const signer = document.getElementById('inSigner').value;
     document.getElementById('outSignerBank').textContent = signer;
-    document.getElementById('outSignerName').textContent = signer;
-
-    document.getElementById('outBank1').textContent = document.getElementById('inBank1').value;
-    document.getElementById('outBank2').textContent = document.getElementById('inBank2').value;
-
-    const note = document.getElementById('inNote').value.trim();
-    document.getElementById('outNoteWrap').style.display = note ? 'block' : 'none';
-    document.getElementById('outNote').textContent = note;
-
-    const tbody = document.getElementById('outTableBody');
-    tbody.innerHTML = '';
-    let subtotal = 0;
-
-    items.forEach((item, idx) => {
-      const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
-      subtotal += lineTotal;
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="center">${idx + 1}</td>
-        <td>${item.name || '-'}</td>
-        <td class="center">${item.qty}</td>
-        <td class="center">${item.unit}</td>
-        <td class="right">${formatRupiah(item.price)}</td>
-        <td class="right"><strong>${formatRupiah(lineTotal)}</strong></td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    const shipping = Number(document.getElementById('inShipping').value) || 0;
-    document.getElementById('outSubtotal').textContent = formatRupiah(subtotal);
-    document.getElementById('outShippingRow').style.display = shipping > 0 ? 'flex' : 'none';
-    document.getElementById('outShipping').textContent = formatRupiah(shipping);
-    document.getElementById('outGrandTotal').textContent = formatRupiah(subtotal + shipping);
-  }
-
-  // Signature Canvas Logic (Touch + Mouse)
-  const canvas = document.getElementById('sigCanvas');
-  const ctx = canvas.getContext('2d');
-  let drawing = false;
-
-  ctx.strokeStyle = '#1e3a8a';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY
-    };
-  }
-
-  function startDraw(e) {
-    e.preventDefault();
-    drawing = true;
-    const pos = getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(pos.x, pos.y);
-  }
-
-  function moveDraw(e) {
-    if (!drawing) return;
-    e.preventDefault();
-    const pos = getPos(e);
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
-    syncSignature();
-  }
-
-  function endDraw() {
-    drawing = false;
-    syncSignature();
-  }
-
-  function syncSignature() {
-    const img = document.getElementById('outSigImg');
-    img.src = canvas.toDataURL('image/png');
-    img.style.display = 'inline-block';
-  }
-
-  function clearSignature() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const img = document.getElementById('outSigImg');
-    img.src = '';
-    img.style.display = 'none';
-  }
-
-  canvas.addEventListener('mousedown', startDraw);
-  canvas.addEventListener('mousemove', moveDraw);
-  canvas.addEventListener('mouseup', endDraw);
-  canvas.addEventListener('mouseleave', endDraw);
-
-  canvas.addEventListener('touchstart', startDraw, { passive: false });
-  canvas.addEventListener('touchmove', moveDraw, { passive: false });
-  canvas.addEventListener('touchend', endDraw);
-
-  // Draw default signature stroke for Muhamad Cristian Feri
-  function drawDefaultSignature() {
-    ctx.beginPath();
-    ctx.moveTo(65, 72);
-    ctx.bezierCurveTo(75, 25, 95, 25, 90, 70);
-    ctx.bezierCurveTo(100, 40, 115, 45, 112, 68);
-    ctx.bezierCurveTo(125, 50, 145, 48, 155, 65);
-    ctx.bezierCurveTo(175, 42, 195, 35, 185, 68);
-    ctx.bezierCurveTo(205, 55, 235, 52, 255, 62);
-    ctx.moveTo(75, 82);
-    ctx.quadraticCurveTo(160, 74, 248, 80);
-    ctx.stroke();
-    syncSignature();
-  }
-
-  renderItemsEditor();
-  renderPreview();
-  drawDefaultSignature();
-</script>
-
-</body>
-</html>
+    document.getElementById('outSignerName').textContent
