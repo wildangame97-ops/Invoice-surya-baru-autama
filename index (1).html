@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator Invoice & Nota - Surya Baru Autama</title>
+<style>
+  :root {
+    --primary: #1a3c6e;
+    --primary-light: #eef3fa;
+    --accent: #2563eb;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --bg: #f1f5f9;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Control Panel (Hidden when printing) */
+  .editor-panel {
+    max-width: 820px;
+    margin: 16px auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+
+  .editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .editor-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--primary);
+  }
+
+  .doc-type-switch {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+  }
+
+  .btn-success {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+  }
+
+  .btn-danger {
+    background: #dc2626;
+    color: #fff;
+    border: none;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .form-group input, .form-group textarea {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 16px 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .item-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .item-row-top {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .item-row-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.6fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .item-card input {
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  /* Signature Pad */
+  .sig-box {
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    background: #fff;
+    padding: 8px;
+    text-align: center;
+  }
+
+  canvas#sigCanvas {
+    width: 100%;
+    max-width: 320px;
+    height: 110px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    touch-action: none;
+    background: #fcfcfd;
+    cursor: crosshair;
+  }
+
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .action-bar .btn {
+    flex: 1;
+    min-width: 140px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  /* Printable Invoice Preview */
+  .preview-wrapper {
+    max-width: 820px;
+    margin: 16px auto 40px;
+    padding: 0 10px;
+  }
+
+  .invoice-paper {
+    background: #ffffff;
+    padding: 32px 36px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    border-radius: 4px;
+    color: #111827;
+  }
+
+  .inv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid var(--primary);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .company-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: 0.4px;
+    margin: 0;
+  }
+
+  .company-sub {
+    font-size: 12px;
+    color: #4b5563;
+    margin-top: 3px;
+  }
+
+  .inv-title-box {
+    text-align: right;
+  }
+
+  .inv-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+
+  .inv-meta {
+    font-size: 12.5px;
+    color: #374151;
+    margin-top: 4px;
+  }
+
+  .recipient-bar {
+    background: var(--primary-light);
+    padding: 10px 14px;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .recipient-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .recipient-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    margin-top: 2px;
+  }
+
+  .inv-no-badge {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 13px;
+  }
+
+  table.inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+  }
+
+  table.inv-table th {
+    background: var(--primary);
+    color: #ffffff;
+    padding: 9px 8px;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  table.inv-table th.center, table.inv-table td.center {
+    text-align: center;
+  }
+
+  table.inv-table th.right, table.inv-table td.right {
+    text-align: right;
+  }
+
+  table.inv-table td {
+    padding: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  table.inv-table tr:nth-child(even) td {
+    background: #f9fafb;
+  }
+
+  .totals-section {
+    width: 100%;
+    max-width: 340px;
+    margin-left: auto;
+    font-size: 13px;
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .grand-total {
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .inv-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 28px;
+    gap: 20px;
+    font-size: 12.5px;
+  }
+
+  .bank-info {
+    line-height: 1.6;
+  }
+
+  .bank-info strong {
+    color: var(--primary);
+  }
+
+  .note-box {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: #4b5563;
+    white-space: pre-line;
+  }
+
+  .sign-area {
+    text-align: center;
+    min-width: 190px;
+  }
+
+  .sign-closing {
+    font-size: 12px;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+
+  .sign-img-wrap {
+    height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sign-img-wrap img {
+    max-height: 72px;
+    max-width: 180px;
+  }
+
+  .sign-name {
+    font-weight: 700;
+    font-size: 13px;
+    border-top: 1px solid #9ca3af;
+    padding-top: 4px;
+    display: inline-block;
+    min-width: 165px;
+  }
+
+  /* Responsive mobile adjustments */
+  @media (max-width: 600px) {
+    .invoice-paper {
+      padding: 18px 14px;
+    }
+    .company-name, .inv-title {
+      font-size: 17px;
+    }
+    table.inv-table {
+      font-size: 11px;
+    }
+    table.inv-table th, table.inv-table td {
+      padding: 6px 4px;
+    }
+    .inv-footer {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .sign-area {
+      align-self: flex-end;
+      margin-top: 16px;
+    }
+  }
+
+  /* Print Styles */
+  @media print {
+    body {
+      background: #fff;
+    }
+    .editor-panel {
+      display: none !important;
+    }
+    .preview-wrapper {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+    }
+    .invoice-paper {
+      box-shadow: none;
+      padding: 10mm 12mm;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="editor-panel">
+  <div class="editor-header">
+    <h2>Generator Invoice & Nota</h2>
+    <div class="doc-type-switch">
+      <button type="button" class="btn active" id="btnTypeInv" onclick="setDocType('INVOICE')">Mode Invoice</button>
+      <button type="button" class="btn" id="btnTypeNota" onclick="setDocType('NOTA PENJUALAN')">Mode Nota</button>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Nama Usaha / Kop</label>
+      <input type="text" id="inCompany" value="SURYA BARU AUTAMA" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Subjudul Usaha</label>
+      <input type="text" id="inSub" value="Penjualan & Pengadaan Barang" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Nomor Dokumen</label>
+      <input type="text" id="inInvNo" value="INV/021/XII/2026" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>No. Telepon (Pojok Kanan Atas)</label>
+      <input type="text" id="inPhone" value="0812932577705" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Tanggal (Opsional, kosongkan jika tidak perlu)</label>
+      <input type="text" id="inDate" placeholder="Contoh: 05 Desember 2026" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Kepada Yth. (Nama PT / Pelanggan)</label>
+      <input type="text" id="inClient" value="PT. Mutiara Global" oninput="renderPreview()">
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Daftar Barang / Produk</span>
+    <button type="button" class="btn btn-primary" onclick="addItem()">+ Tambah Barang</button>
+  </div>
+  <div id="itemsContainer"></div>
+
+  <div class="form-grid" style="margin-top: 14px;">
+    <div class="form-group">
+      <label>Ongkos Kirim (Rp) — isi 0 jika tanpa ongkir</label>
+      <input type="number" id="inShipping" value="0" min="0" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Nama Lengkap Penandatangan & A/N Rekening</label>
+      <input type="text" id="inSigner" value="Muhamad Cristian Feri" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Rekening Bank 1</label>
+      <input type="text" id="inBank1" value="Bank BCA: 6930312906" oninput="renderPreview()">
+    </div>
+    <div class="form-group">
+      <label>Rekening Bank 2</label>
+      <input type="text" id="inBank2" value="Bank Mandiri: 1150010902130" oninput="renderPreview()">
+    </div>
+  </div>
+
+  <div class="form-group" style="margin-bottom: 14px;">
+    <label>Catatan / Note (Kosongkan jika tidak ingin ditampilkan)</label>
+    <textarea id="inNote" rows="2" placeholder="Tulis catatan di sini jika ada..." oninput="renderPreview()"></textarea>
+  </div>
+
+  <div class="section-title">
+    <span>Tanda Tangan Digital (Coret di kotak bawah pakai jari)</span>
+    <button type="button" class="btn" onclick="clearSignature()">Hapus TTD</button>
+  </div>
+  <div class="sig-box">
+    <canvas id="sigCanvas" width="320" height="110"></canvas>
+  </div>
+
+  <div class="action-bar">
+    <button type="button" class="btn btn-success" onclick="window.print()">Cetak / Simpan PDF</button>
+    <button type="button" class="btn" onclick="resetForm()">Reset Barang Baru</button>
+  </div>
+</div>
+
+<!-- PREVIEW DOKUMEN -->
+<div class="preview-wrapper">
+  <div class="invoice-paper" id="invoicePaper">
+    <div class="inv-header">
+      <div>
+        <h1 class="company-name" id="outCompany">SURYA BARU AUTAMA</h1>
+        <div class="company-sub" id="outSub">Penjualan & Pengadaan Barang</div>
+      </div>
+      <div class="inv-title-box">
+        <div class="inv-title" id="outDocType">INVOICE</div>
+        <div class="inv-meta" id="outPhoneWrap">No. Telp: <span id="outPhone">0812932577705</span></div>
+        <div class="inv-meta" id="outDateWrap" style="display:none;">Tanggal: <span id="outDate"></span></div>
+      </div>
+    </div>
+
+    <div class="recipient-bar">
+      <div>
+        <div class="recipient-label">Kepada Yth.</div>
+        <div class="recipient-name" id="outClient">PT. Mutiara Global</div>
+      </div>
+      <div class="inv-no-badge">No. <span id="outInvNo">INV/021/XII/2026</span></div>
+    </div>
+
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th class="center" style="width:36px;">No.</th>
+          <th>Deskripsi Barang</th>
+          <th class="center" style="width:55px;">Qty</th>
+          <th class="center" style="width:65px;">Satuan</th>
+          <th class="right" style="width:115px;">Harga Satuan</th>
+          <th class="right" style="width:125px;">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody id="outTableBody"></tbody>
+    </table>
+
+    <div class="totals-section">
+      <div class="total-row">
+        <span><strong>Subtotal Barang</strong></span>
+        <span id="outSubtotal">Rp 0</span>
+      </div>
+      <div class="total-row" id="outShippingRow" style="display:none;">
+        <span><strong>Ongkos Kirim</strong></span>
+        <span id="outShipping">Rp 0</span>
+      </div>
+      <div class="grand-total">
+        <span>TOTAL TAGIHAN</span>
+        <span id="outGrandTotal">Rp 0</span>
+      </div>
+    </div>
+
+    <div class="inv-footer">
+      <div class="bank-info">
+        <div id="outBank1"><strong>Bank BCA:</strong> 6930312906</div>
+        <div id="outBank2"><strong>Bank Mandiri:</strong> 1150010902130</div>
+        <div><strong>A/N:</strong> <span id="outSignerBank">Muhamad Cristian Feri</span></div>
+        <div class="note-box" id="outNoteWrap" style="display:none;"><strong>NOTE:</strong><br><span id="outNote"></span></div>
+      </div>
+
+      <div class="sign-area">
+        <div class="sign-closing">Terima kasih atas kepercayaan dan kerja samanya.<br>Hormat saya,</div>
+        <div class="sign-img-wrap">
+          <img id="outSigImg" src="" alt="TTD" style="display:none;">
+        </div>
+        <div class="sign-name">( <span id="outSignerName">Muhamad Cristian Feri</span> )</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let docType = 'INVOICE';
+  let items = [
+    { name: 'PENDANT HOIST 5 TON', qty: 2, unit: 'Pcs', price: 875000 }
+  ];
+
+  function formatRupiah(num) {
+    return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+  }
+
+  function setDocType(type) {
+    docType = type;
+    document.getElementById('btnTypeInv').classList.toggle('active', type === 'INVOICE');
+    document.getElementById('btnTypeNota').classList.toggle('active', type === 'NOTA PENJUALAN');
+    renderPreview();
+  }
+
+  function renderItemsEditor() {
+    const container = document.getElementById('itemsContainer');
+    container.innerHTML = '';
+    items.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-row-top">
+          <input type="text" placeholder="Nama / Deskripsi Barang" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateItem(${idx}, 'name', this.value)">
+        </div>
+        <div class="item-row-bottom">
+          <input type="number" placeholder="Qty" value="${item.qty}" min="1" oninput="updateItem(${idx}, 'qty', this.value)">
+          <input type="text" placeholder="Satuan (Pcs/Btg/Lbr)" value="${item.unit}" oninput="updateItem(${idx}, 'unit', this.value)">
+          <input type="number" placeholder="Harga Satuan" value="${item.price}" min="0" oninput="updateItem(${idx}, 'price', this.value)">
+          <button type="button" class="btn btn-danger" onclick="removeItem(${idx})">Hapus</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function updateItem(idx, field, val) {
+    if (field === 'qty' || field === 'price') {
+      items[idx][field] = Number(val) || 0;
+    } else {
+      items[idx][field] = val;
+    }
+    renderPreview();
+  }
+
+  function addItem() {
+    items.push({ name: '', qty: 1, unit: 'Pcs', price: 0 });
+    renderItemsEditor();
+    renderPreview();
+  }
+
+  function removeItem(idx) {
+    if (items.length === 1) {
+      items[0] = { name: '', qty: 1, unit: 'Pcs', price: 0 };
+    } else {
+      items.splice(idx, 1);
+    }
+    renderItemsEditor();
+    renderPreview();
+  }
+
+  function resetForm() {
+    items = [{ name: '', qty: 1, unit: 'Pcs', price: 0 }];
+    document.getElementById('inShipping').value = 0;
+    renderItemsEditor();
+    renderPreview();
+  }
+
+  function renderPreview() {
+    document.getElementById('outCompany').textContent = document.getElementById('inCompany').value;
+    document.getElementById('outSub').textContent = document.getElementById('inSub').value;
+    document.getElementById('outDocType').textContent = docType;
+    document.getElementById('outInvNo').textContent = document.getElementById('inInvNo').value;
+    document.getElementById('outClient').textContent = document.getElementById('inClient').value;
+
+    const phone = document.getElementById('inPhone').value.trim();
+    document.getElementById('outPhoneWrap').style.display = phone ? 'block' : 'none';
+    document.getElementById('outPhone').textContent = phone;
+
+    const dateVal = document.getElementById('inDate').value.trim();
+    document.getElementById('outDateWrap').style.display = dateVal ? 'block' : 'none';
+    document.getElementById('outDate').textContent = dateVal;
+
+    const signer = document.getElementById('inSigner').value;
+    document.getElementById('outSignerBank').textContent = signer;
+    document.getElementById('outSignerName').textContent = signer;
+
+    document.getElementById('outBank1').textContent = document.getElementById('inBank1').value;
+    document.getElementById('outBank2').textContent = document.getElementById('inBank2').value;
+
+    const note = document.getElementById('inNote').value.trim();
+    document.getElementById('outNoteWrap').style.display = note ? 'block' : 'none';
+    document.getElementById('outNote').textContent = note;
+
+    const tbody = document.getElementById('outTableBody');
+    tbody.innerHTML = '';
+    let subtotal = 0;
+
+    items.forEach((item, idx) => {
+      const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+      subtotal += lineTotal;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="center">${idx + 1}</td>
+        <td>${item.name || '-'}</td>
+        <td class="center">${item.qty}</td>
+        <td class="center">${item.unit}</td>
+        <td class="right">${formatRupiah(item.price)}</td>
+        <td class="right"><strong>${formatRupiah(lineTotal)}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const shipping = Number(document.getElementById('inShipping').value) || 0;
+    document.getElementById('outSubtotal').textContent = formatRupiah(subtotal);
+    document.getElementById('outShippingRow').style.display = shipping > 0 ? 'flex' : 'none';
+    document.getElementById('outShipping').textContent = formatRupiah(shipping);
+    document.getElementById('outGrandTotal').textContent = formatRupiah(subtotal + shipping);
+  }
+
+  // Signature Canvas Logic (Touch + Mouse)
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    drawing = true;
+    const pos = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+  }
+
+  function moveDraw(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    syncSignature();
+  }
+
+  function endDraw() {
+    drawing = false;
+    syncSignature();
+  }
+
+  function syncSignature() {
+    const img = document.getElementById('outSigImg');
+    img.src = canvas.toDataURL('image/png');
+    img.style.display = 'inline-block';
+  }
+
+  function clearSignature() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const img = document.getElementById('outSigImg');
+    img.src = '';
+    img.style.display = 'none';
+  }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', moveDraw);
+  canvas.addEventListener('mouseup', endDraw);
+  canvas.addEventListener('mouseleave', endDraw);
+
+  canvas.addEventListener('touchstart', startDraw, { passive: false });
+  canvas.addEventListener('touchmove', moveDraw, { passive: false });
+  canvas.addEventListener('touchend', endDraw);
+
+  // Draw default signature stroke for Muhamad Cristian Feri
+  function drawDefaultSignature() {
+    ctx.beginPath();
+    ctx.moveTo(65, 72);
+    ctx.bezierCurveTo(75, 25, 95, 25, 90, 70);
+    ctx.bezierCurveTo(100, 40, 115, 45, 112, 68);
+    ctx.bezierCurveTo(125, 50, 145, 48, 155, 65);
+    ctx.bezierCurveTo(175, 42, 195, 35, 185, 68);
+    ctx.bezierCurveTo(205, 55, 235, 52, 255, 62);
+    ctx.moveTo(75, 82);
+    ctx.quadraticCurveTo(160, 74, 248, 80);
+    ctx.stroke();
+    syncSignature();
+  }
+
+  renderItemsEditor();
+  renderPreview();
+  drawDefaultSignature();
+</script>
+
+</body>
+</html>
